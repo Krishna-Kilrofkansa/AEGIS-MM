@@ -381,6 +381,8 @@ class SimulationArena:
                     ask_tick=decision.ask_tick,
                     ask_lots=decision.ask_lots,
                 )
+            elif decision.reason == "kill_switch":
+                book.submit_agent_quotes(bid_tick=0, bid_lots=0, ask_tick=0, ask_lots=0)
 
             equity_series.append(equity)
             inv_series.append(inventory_lots)

@@ -97,6 +97,7 @@ class OnlineCalibrator:
         prior_a: float = 1.0,
         prior_k: float = 1.5,
         sigma_min: float = 0.05,
+        sigma_max: float = 50.0,
         k_min: float = 0.1,
         k_max: float = 20.0,
         a_min: float = 0.05,
@@ -111,6 +112,7 @@ class OnlineCalibrator:
             prior_a: Prior arrival intensity ``A`` in 1 / seconds.
             prior_k: Prior decay parameter ``k`` in 1 / ticks.
             sigma_min: Minimum volatility floor in ticks / sqrt(seconds).
+            sigma_max: Maximum volatility ceiling in ticks / sqrt(seconds).
             k_min: Minimum decay parameter ``k`` in 1 / ticks.
             k_max: Maximum decay parameter ``k`` in 1 / ticks.
             a_min: Minimum arrival intensity ``A`` in 1 / seconds.
@@ -122,6 +124,7 @@ class OnlineCalibrator:
         self.prior_a: float = prior_a
         self.prior_k: float = prior_k
         self.sigma_min: float = sigma_min
+        self.sigma_max: float = sigma_max
         self.k_min: float = k_min
         self.k_max: float = k_max
         self.a_min: float = a_min
@@ -129,7 +132,7 @@ class OnlineCalibrator:
         self._alpha: float = ewma_alpha
 
         self._var_ewma: float = max(prior_sigma * prior_sigma, sigma_min * sigma_min)
-        self._sigma: float = max(prior_sigma, sigma_min)
+        self._sigma: float = min(max(prior_sigma, sigma_min), sigma_max)
         self._a: float = min(max(prior_a, a_min), a_max)
         self._k: float = min(max(prior_k, k_min), k_max)
         self._prev_mid: float | None = None
@@ -149,8 +152,11 @@ class OnlineCalibrator:
         if self._prev_mid is not None and dt_seconds > 1e-12 and math.isfinite(mid_price_ticks):
             dm = mid_price_ticks - self._prev_mid
             v_inst = (dm * dm) / dt_seconds
-            self._var_ewma = self._alpha * v_inst + (1.0 - self._alpha) * self._var_ewma
-            self._sigma = max(self.sigma_min, math.sqrt(max(0.0, self._var_ewma)))
+            self._var_ewma = min(
+                self.sigma_max * self.sigma_max,
+                self._alpha * v_inst + (1.0 - self._alpha) * self._var_ewma,
+            )
+            self._sigma = min(self.sigma_max, max(self.sigma_min, math.sqrt(max(0.0, self._var_ewma))))
         if math.isfinite(mid_price_ticks):
             self._prev_mid = mid_price_ticks
         return self._sigma

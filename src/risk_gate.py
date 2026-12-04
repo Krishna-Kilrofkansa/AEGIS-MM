@@ -79,10 +79,8 @@ def validate_quotes(
             reason="throttled",
         )
 
-    bid_tick = math.floor(quotes.bid_price_ticks)
-    ask_tick = math.ceil(quotes.ask_price_ticks)
-    if bid_tick >= ask_tick:
-        ask_tick = bid_tick + 1
+    bid_tick = max(1, math.floor(quotes.bid_price_ticks))
+    ask_tick = max(bid_tick + 1, math.ceil(quotes.ask_price_ticks))
 
     # Dynamic quantity clipping & accumulating-side pull enforcing |q| <= Q_max
     if inventory_lots >= config.q_max_lots:

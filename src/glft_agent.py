@@ -17,6 +17,7 @@ from src.types import CalibratedParams, QuotePair, SignalState
 
 @njit(cache=True)
 def _glft_quote_kernel(
+    mid_price_ticks: float,
     weighted_mid_ticks: float,
     ofi_zscore: float,
     vpin: float,
@@ -37,12 +38,19 @@ def _glft_quote_kernel(
     markout_widen_scale: float,
 ) -> tuple[float, float]:
     """Numba-compiled inner GLFT log-space quote calculation."""
+    # Bound micro-price skew relative to M so wide/one-sided spreads never distort P_fair
+    w_skew = weighted_mid_ticks - mid_price_ticks
+    if w_skew > 2.0:
+        w_skew = 2.0
+    elif w_skew < -2.0:
+        w_skew = -2.0
+
     ofi_shift = ofi_alpha_scale * ofi_zscore
     if ofi_shift > 0.5:
         ofi_shift = 0.5
     elif ofi_shift < -0.5:
         ofi_shift = -0.5
-    p_fair = weighted_mid_ticks + ofi_shift
+    p_fair = mid_price_ticks + w_skew + ofi_shift
 
     vpin_val = vpin if vpin_ready else 0.0
     gamma_eff = gamma * (1.0 + vpin_gamma_scale * vpin_val)
@@ -67,9 +75,13 @@ def _glft_quote_kernel(
     bid_adverse = -min(markout_bid_5, markout_bid_20)
     if bid_adverse < 0.0:
         bid_adverse = 0.0
+    elif bid_adverse > 10.0:
+        bid_adverse = 10.0
     ask_adverse = -min(markout_ask_5, markout_ask_20)
     if ask_adverse < 0.0:
         ask_adverse = 0.0
+    elif ask_adverse > 10.0:
+        ask_adverse = 10.0
 
     delta_bid = max(0.05, delta_bid + markout_widen_scale * bid_adverse * (1.0 + vpin_val))
     delta_ask = max(0.05, delta_ask + markout_widen_scale * ask_adverse * (1.0 + vpin_val))
@@ -157,6 +169,7 @@ def compute_glft_quotes(
         Unrounded ``QuotePair`` in float64 ticks and integer lots.
     """
     bid_px, ask_px = _glft_quote_kernel(
+        signal.mid_price_ticks,
         signal.weighted_mid_ticks,
         signal.ofi_zscore,
         signal.vpin,

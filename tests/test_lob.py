@@ -128,3 +128,23 @@ def test_lob_never_crossed_after_adds(prices: list[int], qtys: list[int]) -> Non
         snap = book.snapshot()
         if snap.best_bid_tick > 0 and snap.best_ask_tick > 0:
             assert snap.best_bid_tick < snap.best_ask_tick
+
+
+def test_lob_latency_simultaneous_quote_replacement_no_false_wash_trade() -> None:
+    """Regression test: simultaneous quote shift where new bid >= old ask must not false-reject or self-fill."""
+    book = OrderBook(latency_steps=1)
+    book.submit_agent_quotes(bid_tick=10_000, bid_lots=2, ask_tick=10_002, ask_lots=2)
+    book.apply_event(OrderEvent(1_000, 1, 1, 9_995, 5, "add"))
+    assert book.get_agent_resting_lots(1) == 2
+    assert book.get_agent_resting_lots(-1) == 2
+
+    # Market moves up; agent submits simultaneous replacement (10002, 10004)
+    # where new bid_tick (10002) == old resting ask_tick (10002)
+    book.submit_agent_quotes(bid_tick=10_002, bid_lots=2, ask_tick=10_004, ask_lots=2)
+    snap = book.apply_event(OrderEvent(2_000, 2, -1, 10_010, 5, "add"))
+
+    assert book.wash_trade_rejects == 0
+    assert book.drain_fills() == []
+    assert snap.best_bid_tick == 10_002
+    assert snap.best_ask_tick == 10_004
+    assert snap.best_bid_tick < snap.best_ask_tick

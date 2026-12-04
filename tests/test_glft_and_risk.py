@@ -206,3 +206,23 @@ def test_risk_gate_inventory_invariant_property(q: int, req_size: int) -> None:
         assert q - d.ask_lots >= -q_max
     else:
         assert d.ask_lots == 0
+
+
+def test_calibrator_sigma_max_and_risk_gate_positive_tick_floor() -> None:
+    """Extreme mid jumps clamp sigma <= sigma_max and RiskGate enforces bid_tick >= 1."""
+    cal = OnlineCalibrator(sigma_min=0.05, sigma_max=50.0, ewma_alpha=0.5)
+    cal.observe_mid(10_000.0, dt_seconds=0.001)
+    sigma = cal.observe_mid(15_000.0, dt_seconds=0.001)
+    assert math.isfinite(sigma) and 0.05 <= sigma <= 50.0
+
+    d = validate_quotes(
+        quotes=QuotePair(-50.0, -10.0, 2, 2),
+        inventory_lots=0,
+        drawdown_ticks=0,
+        timestamp_ns=1_000,
+        last_quote_ns=0,
+        config=RiskConfig(),
+    )
+    assert d.approved is True
+    assert d.bid_tick >= 1
+    assert d.bid_tick < d.ask_tick

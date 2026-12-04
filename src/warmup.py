@@ -28,7 +28,7 @@ def warmup_kernels() -> None:
     _rolling_median_kernel(touch_buf, 3)
 
     _glft_quote_kernel(
-        10_000.0, 0.0, 0.0, False, 0.0, 0.0, 0.0, 0.0,
+        10_000.0, 10_000.0, 0.0, 0.0, False, 0.0, 0.0, 0.0, 0.0,
         1.0, 1.0, 1.5, 0, 0.05, -1.0, False, 0.05, 1.0, 0.5,
     )
 
