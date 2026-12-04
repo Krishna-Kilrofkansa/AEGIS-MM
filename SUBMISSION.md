@@ -1,9 +1,10 @@
 # Problem 3 — Adversarial Market-Making Agent
 
 **Candidate Name:** Aakarshak Swaraj  
-**Institution & Roll Identifier:** Vellore Institute of Technology (VIT), Chennai | `[INSERT_ROLL_NUMBER]`  
+**Institution & Roll Identifier:** Vellore Institute of Technology (VIT), Chennai | `23BAI1584`  
 **GitHub Repository:** https://github.com/Krishna-Kilrofkansa/AEGIS-MM  
-**Target Commit Hash:** `[INSERT_FINAL_COMMIT_SHA]`
+**Target Commit Hash:** `6884792d6724c3e5b24927553d39c897fbd6a067`
+
 
 ## 1. Problem Definition
 Automated market makers earn bid-ask spread by quoting continuous two-sided liquidity, but face severe adverse selection when informed takers trade ahead of price jumps and adaptive adversaries exploit inventory skew. The core systems challenge is building a deterministic, low-latency quoting engine that preserves integer accounting, stabilizes inventory under toxic flow, and enforces hard pre-trade risk invariants without lookahead bias.
