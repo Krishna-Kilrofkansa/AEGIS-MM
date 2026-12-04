@@ -67,7 +67,7 @@ Every market event flows strictly through three isolated layers so strategy math
 3. **Volume-Synchronized VPIN (`VPINTracker`)**:
    - Aggregates trades into fixed-volume buckets $V$ over a rolling window of $N$ buckets, splitting oversized trades across multiple buckets with exact volume conservation.
    - Uses exact aggressor side when available, or **Bulk Volume Classification (BVC)** fallback:
-     $$p_{\text{buy}} = \frac{1}{2}\left(1 + \operatorname{erf}\!\left(\frac{\Delta M}{\sigma_{\text{bvc}}\sqrt{2}}\right)\right)$$
+     $$p_{\text{buy}} = \frac{1}{2}\left(1 + \text{erf}\!\left(\frac{\Delta M}{\sigma_{\text{bvc}}\sqrt{2}}\right)\right)$$
    - Returns `(0.0, False)` during warmup (`buckets_completed < N`), and $\text{VPIN} = \frac{1}{N}\sum_{i=1}^{N} \frac{|V_i^{\text{buy}} - V_i^{\text{sell}}|}{V}$ once ready.
 4. **Post-Fill Markouts (`MarkoutTracker`)**:
    - Tracks separate bid-fill and ask-fill EWMA markouts at horizons $\tau \in \{5, 20\}$ events:
@@ -90,7 +90,7 @@ Every market event flows strictly through three isolated layers so strategy math
 - **GLFT Coefficients & Quote Synthesis**:
   - $c_1 = \frac{1}{\xi}\ln\!\left(1 + \frac{\xi}{k}\right)$ (or $\frac{1}{k}$ in simplified $\xi \to 0$ mode)
   - $c_2 = \sigma \sqrt{\frac{\gamma_{\text{eff}}}{2 A k}\left(1 + \frac{\xi}{k}\right)^{1 + k/\xi}}$
-  - Fair price $P_{\text{fair}} = W + \operatorname{clip}(\alpha_{\text{OFI}} \cdot z_{\text{OFI}}, -0.5, 0.5)$ and toxicity-modulated $\gamma_{\text{eff}} = \gamma (1 + s_{\text{VPIN}} \cdot \text{VPIN})$.
+  - Fair price $P_{\text{fair}} = W + \text{clip}(\alpha_{\text{OFI}} \cdot z_{\text{OFI}}, -0.5, 0.5)$ and toxicity-modulated $\gamma_{\text{eff}} = \gamma (1 + s_{\text{VPIN}} \cdot \text{VPIN})$.
   - Half-spreads include inventory skew $\pm c_2 q$ and asymmetric toxic-side widening from negative bid/ask markouts:
     $$\delta_{\text{bid}} = \max\!\left(0.05,\; c_1 + \frac{1}{2}c_2 + c_2 q + w_{\text{mk}} \cdot \text{adverse}_{\text{bid}} \cdot (1 + \text{VPIN})\right)$$
     $$\delta_{\text{ask}} = \max\!\left(0.05,\; c_1 + \frac{1}{2}c_2 - c_2 q + w_{\text{mk}} \cdot \text{adverse}_{\text{ask}} \cdot (1 + \text{VPIN})\right)$$
