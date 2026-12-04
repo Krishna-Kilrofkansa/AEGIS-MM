@@ -1,0 +1,20 @@
+[project]
+name = "yubi-challenge-adversarial-mm"
+version = "0.1.0"
+description = "Yubi Challenge Problem 3: Adversarial Market-Making Agent"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy>=2.1,<2.3",
+    "numba>=0.61,<0.62",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3,<9.0",
+    "hypothesis>=6.120,<7.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
